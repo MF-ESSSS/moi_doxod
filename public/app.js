@@ -48,8 +48,31 @@ async function request(code, change) {
   if (change) headers['Content-Type'] = 'application/json';
   const response = await fetch('/api/budget', { headers, method: change ? 'POST' : 'GET', body: change ? JSON.stringify(change) : undefined, cache: 'no-store', signal: AbortSignal.timeout(20000) });
   if (response.status === 404 || response.status === 401) throw new Error('Облако не нашло бюджет с этим кодом.');
+  if (response.status === 409) {
+    const error = new Error('Бюджет одновременно обновился. Попробуй сохранить ещё раз.');
+    error.status = response.status;
+    throw error;
+  }
   if (!response.ok) throw new Error('Облако не подтвердило запрос (' + response.status + ').');
   return validate(await response.json());
+}
+async function addCloudRule(code, action) {
+  const { rule } = action;
+  const delays = [150, 350, 750];
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await request(code, action);
+    } catch (error) {
+      if (error.status !== 409) throw error;
+
+      // Another request can have committed the rule before this response arrived.
+      const current = await request(code);
+      const existing = current.subscriptions.find(item => item.id === rule.id);
+      if (existing && ['description', 'day', 'cents', 'startsOn'].every(key => existing[key] === rule[key])) return current;
+      if (attempt === delays.length) throw error;
+      await new Promise(resolve => setTimeout(resolve, delays[attempt] + Math.random() * 100));
+    }
+  }
 }
 async function operation(errorId, task) {
   if (busy) return false;
@@ -62,7 +85,8 @@ async function operation(errorId, task) {
 async function change(action) {
   if (!session) { saveLocal(apply(local, action)); return; }
   const { code } = session;
-  saveCloud(code, await request(code, action));
+  const updated = action.action === 'subscription_add' ? await addCloudRule(code, action) : await request(code, action);
+  saveCloud(code, updated);
 }
 async function restore(incoming) {
   if (!session) {
