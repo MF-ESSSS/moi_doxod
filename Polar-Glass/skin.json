@@ -1,0 +1,10 @@
+{
+  "name": "Polar Glass",
+  "description": "Сине-фиолетовая тема для настольного Steam с матовыми панелями и ледяными акцентами.",
+  "author": "Local theme",
+  "version": "1.0.0",
+  "Patches": [
+    { "MatchRegexString": "^Steam$", "TargetCss": "steam.css" },
+    { "MatchRegexString": "Friends List|Steam Friends List|FullModalOverlay", "TargetCss": "steam.css" }
+  ]
+}

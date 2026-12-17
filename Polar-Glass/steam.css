@@ -1,0 +1,110 @@
+/* Polar Glass — desktop Steam */
+:root {
+  --polar-base: #13152e;
+  --polar-deep: #1b2045;
+  --polar-text: #f0edff;
+  --polar-muted: #c4c6e5;
+  --polar-edge: #a9aff747;
+  --polar-accent: #a9e3fa;
+  --polar-accent-gradient: linear-gradient(110deg, #afe8f7, #a6b0f6);
+  --polar-glass: linear-gradient(145deg, #353b65eb, #212447e8);
+  --polar-backdrop:
+    radial-gradient(ellipse at 4% 92%, #425d9c70, transparent 47%),
+    radial-gradient(ellipse at 92% 8%, #69558e70, transparent 45%),
+    linear-gradient(138deg, #171933 10%, #1e254e 58%, #29213e);
+  --polar-inset: inset 0 0 0 1px var(--polar-edge);
+  --polar-glow: 0 0 16px #a0bbff38;
+}
+
+.DesktopUI, .friendsui-container {
+  background: var(--polar-backdrop) !important;
+  color: var(--polar-text);
+  font-family: "Segoe UI", sans-serif;
+}
+
+/* Primary navigation and window frame */
+.DesktopUI ._2D64jIEK7wpUR_NlObDW76,
+.DesktopUI ._3vCzSrrXZzZjVJFZNg9SGu,
+.DesktopUI .title-area {
+  background: #222440ee !important;
+  box-shadow: var(--polar-inset);
+}
+.DesktopUI .supernav .menuitem {
+  color: var(--polar-muted) !important;
+  border-radius: 12px;
+}
+.DesktopUI .supernav .menuitem:hover,
+.DesktopUI .supernav .menuitem.active {
+  background: #808ed54d !important;
+  color: #d7f6ff !important;
+  box-shadow: var(--polar-inset), var(--polar-glow);
+}
+
+/* Library home, collections, and individual games */
+.DesktopUI ._1rDh5rXSFZJOqCa4UpnI4z,
+.DesktopUI ._3Sb2o_mQ30IDRh0C72QUUu,
+.DesktopUI ._3fp5y6tdU77MdrCQZt_aS9,
+.DesktopUI ._198BXmMkKpjGgrrvy8rZLr,
+.DesktopUI ._2sNr7PFYcJZWNkEMCDVVPR,
+.DesktopUI .u1xD3KJEgksF_J_5TLZzO,
+.DesktopUI ._1bq4x9pa4-9RLY-dXWUZTp {
+  background: var(--polar-backdrop) !important;
+}
+.DesktopUI ._1e6tjguQEHdYIehM9aRmO5,
+.DesktopUI ._2TKEazUUS3TlniZfpc8OOe,
+.DesktopUI .rvYRfhjWoi57GShuRcAwP,
+.DesktopUI ._2L3s2nzh7yCnNESfI5_dN1 {
+  background: var(--polar-glass) !important;
+  border-radius: 15px;
+  box-shadow: var(--polar-inset);
+}
+.DesktopUI ._3bWISeqP3H2j6YJnFwVEwu::after {
+  background: var(--polar-deep) !important;
+}
+.DesktopUI .WYgDg9NyCcMIVuMyZ_NBC,
+.DesktopUI ._3IWn-2rn7x98o5fDd0rAxb {
+  border-radius: 12px !important;
+  overflow: hidden;
+}
+.DesktopUI .WYgDg9NyCcMIVuMyZ_NBC:hover {
+  box-shadow: var(--polar-inset), var(--polar-glow) !important;
+}
+
+/* Native controls and dialogs */
+.DesktopUI .DialogContent,
+.FullModalOverlay .DialogContent {
+  background: var(--polar-glass) !important;
+  color: var(--polar-text);
+}
+:is(.DesktopUI, .friendsui-container, .FullModalOverlay) .DialogButton {
+  border-radius: 999px !important;
+}
+:is(.DesktopUI, .friendsui-container, .FullModalOverlay) .DialogButton._DialogLayout.Secondary {
+  background: #494a77 !important;
+  color: var(--polar-text) !important;
+  box-shadow: var(--polar-inset);
+}
+:is(.DesktopUI, .FullModalOverlay) .DialogButton.Primary:not(:disabled),
+.DesktopUI :is(._1K9_hOyxnO6V3cd2LZAUDa, ._3ydigb6zZAjJ0JCDgHwSYA) :is(button, [role="button"]):not(:disabled) {
+  background: var(--polar-accent-gradient) !important;
+  color: #10182e !important;
+  border-radius: 999px !important;
+  box-shadow: var(--polar-inset), var(--polar-glow);
+}
+:is(.DesktopUI, .FullModalOverlay) .DialogButton.Primary:not(:disabled):hover {
+  filter: brightness(1.09);
+}
+:is(.DesktopUI, .friendsui-container) :is(input.DialogInput, input[type="search"], ._3N3rN31_fogMQVQomJ4PnA) {
+  background: #171b3d !important;
+  color: var(--polar-text) !important;
+  border-radius: 999px !important;
+  box-shadow: var(--polar-inset);
+}
+.friendsui-container :is(.friendsListContainer, .friendsListSectionTitle, .friendListHeaderContainer) {
+  background: var(--polar-glass) !important;
+  color: var(--polar-text);
+}
+:is(.DesktopUI, .friendsui-container, .FullModalOverlay) :is(button, input, [role="button"]):focus-visible {
+  outline: 2px solid var(--polar-accent) !important;
+  outline-offset: -2px;
+}
