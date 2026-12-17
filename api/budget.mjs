@@ -12,7 +12,8 @@ function reply(status, data) {
 }
 
 function readBlob(path) {
-  return get(path, { ...storageOptions, useCache: false });
+  // Compressed responses carry a weak ETag that conditional writes reject.
+  return get(path, { ...storageOptions, useCache: false, headers: { 'Accept-Encoding': 'identity' } });
 }
 
 async function readLegacy(authorization) {
