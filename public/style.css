@@ -31,7 +31,7 @@ button:disabled { opacity: .48; cursor: default; }
 .hero { position: relative; overflow: hidden; isolation: isolate; min-height: 233px; display: grid; align-items: center; background: radial-gradient(ellipse at right top,#302a1d,#14120f 45%,#101010 78%); }
 .hero-copy { max-width: 70%; }
 .hero h1 { font: 400 clamp(1.25rem,3vw,1.8rem) Georgia,serif; margin: 6px 0 3px; }
-.balance { display: block; color: var(--gold); font: 500 clamp(2.8rem,7.5vw,5rem)/1.08 Georgia,serif; overflow-wrap: anywhere; }
+.hero .balance { display: block; color: var(--gold); font: 500 clamp(2.8rem,7.5vw,5rem)/1.08 Georgia,serif; overflow-wrap: anywhere; }
 .summary { display: flex; gap: 28px; margin-top: 13px; color: var(--muted); }
 .summary strong { display: block; margin-top: 3px; }
 #income,.income { color: var(--income); }
@@ -57,8 +57,9 @@ p { margin: 8px 0 14px; }
 table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: .94rem; }
 th,td { padding: 9px 8px; text-align: right; border-bottom: 1px solid #302b23; }
 th:first-child { text-align: left; }
+.table-scroll td { white-space: nowrap; }
 td:last-child { color: var(--gold); }
-td.negative, .closing .negative, .balance.negative { color: var(--expense); }
+td.negative, .closing .negative, .hero .balance.negative { color: var(--expense); }
 th input { accent-color: var(--gold); margin: 0 5px 0 0; }
 .plan-date { min-height: 29px; color: var(--gold); padding: 2px 4px; background: transparent; border-color: transparent; }
 table small { display: block; font-weight: 400; margin-top: 3px; }
@@ -114,5 +115,6 @@ fieldset label { display: flex; align-items: center; }
   .inline-form label:first-child, .inline-form button { grid-column: 1/-1; }
   #weeks .outer { display: none; }
   .week-navigation > button { padding-inline: 9px; }
+  .table-scroll table { font-size: .85rem; }
   td,th { padding-inline: 5px; }
 }
