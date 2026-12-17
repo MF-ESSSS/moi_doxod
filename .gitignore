@@ -1,0 +1,7 @@
+.data/
+*.sqlite*
+.env*
+node_modules/
+.vercel/
+backup*.json
+soprano-*.json

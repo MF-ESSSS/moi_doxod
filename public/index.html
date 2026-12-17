@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#080809">
+  <title>Кошелёк Сопрано</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+<main>
+  <header class="toolbar">
+    <button class="gold" id="add">＋ Добавить запись</button>
+    <button id="sync-open">Синхронизация</button>
+  </header>
+  <section class="hero" aria-labelledby="balance-title">
+    <div class="scene" aria-hidden="true"><i class="moon"></i><i class="pine"></i><i class="star">✦</i></div>
+    <div class="hero-copy">
+      <p class="eyebrow" id="summary-date"></p>
+      <h1 id="balance-title">Остаток недели</h1>
+      <strong id="balance" class="balance"></strong>
+      <div class="summary"><div>Доходы<strong id="income"></strong></div><div>Расходы<strong id="expense"></strong></div></div>
+    </div>
+  </section>
+  <section aria-labelledby="week-title">
+    <header class="section-head"><div><p class="eyebrow">Неделя</p><h2 id="week-title"></h2></div>
+      <div class="actions"><button id="today">Эта неделя</button><label class="date-button">К дате<input id="jump" type="date" aria-label="Перейти к дате" min="1900-01-01" max="9998-12-31"></label></div>
+    </header>
+    <div class="week-navigation"><button id="previous" aria-label="Предыдущая неделя">−</button><div id="weeks"></div><button id="next" aria-label="Следующая неделя">＋</button></div>
+  </section>
+  <section aria-labelledby="plan-title">
+    <h2 id="plan-title">План на 8 недель</h2>
+    <p class="muted">Нажми на дату для одной записи или отметь несколько недель.</p>
+    <button id="batch" disabled>Добавить в выбранные недели</button>
+    <div class="table-scroll"><table aria-labelledby="plan-title"><thead><tr><th scope="col">Неделя</th><th scope="col">Доходы</th><th scope="col">Траты</th><th scope="col">Остаток</th></tr></thead><tbody id="plan"></tbody></table></div>
+  </section>
+  <section aria-labelledby="subscriptions-title">
+    <h2 id="subscriptions-title">Подписки</h2>
+    <p class="muted">Плановые списания учитываются в тратах. Если в месяце нет выбранного числа, списание ставится на последний день.</p>
+    <form class="inline-form" id="subscription">
+      <label>Название<input name="description" required maxlength="100" placeholder="Например, Spotify"></label>
+      <label>День месяца<input name="day" required type="number" min="1" max="31" placeholder="1–31"></label>
+      <label>Сумма, zł<input name="amount" required inputmode="decimal" placeholder="0,00"></label>
+      <button class="gold">Добавить подписку</button>
+    </form>
+    <p class="error" id="subscription-error" role="alert" hidden></p>
+    <ul id="subscriptions" class="list"></ul>
+  </section>
+  <section aria-labelledby="pots-title">
+    <h2 id="pots-title">Копилки</h2>
+    <p class="muted">Еженедельные отчисления вычитаются из остатка.</p>
+    <form class="inline-form" id="pot">
+      <label>Название<input name="description" maxlength="18" required placeholder="На мечту"></label>
+      <label>Цель, zł<input name="target" inputmode="decimal" required placeholder="500"></label>
+      <label>В неделю, zł<input name="weekly" inputmode="decimal" required placeholder="20"></label>
+      <button class="gold" id="save-pot">Создать копилку</button><button type="button" id="cancel-pot" hidden>Отмена</button>
+    </form>
+    <p class="error" id="pot-error" role="alert" hidden></p>
+    <div id="pots" class="pots"></div>
+  </section>
+  <section aria-labelledby="stats-title">
+    <h2 id="stats-title">Неделя в цифрах</h2>
+    <div class="chart" id="chart"></div>
+    <div class="section-head closing"><strong id="closing"></strong><span id="carry" class="muted"></span></div>
+  </section>
+  <section aria-labelledby="records-title">
+    <header class="section-head"><h2 id="records-title">Записи недели</h2><span id="count" class="count"></span></header>
+    <ul id="entries" class="list"></ul><p id="empty" class="empty">Пока нет записей</p>
+  </section>
+</main>
+<dialog id="entry-dialog" aria-labelledby="entry-title">
+  <form id="entry">
+    <header class="section-head"><h2 id="entry-title">Новая запись</h2><button type="button" data-close aria-label="Закрыть">×</button></header>
+    <fieldset><legend>Тип записи</legend><label><input name="type" type="radio" value="income" checked> Доход</label><label><input name="type" type="radio" value="expense"> Расход</label></fieldset>
+    <label>Описание<input name="description" maxlength="100" required></label>
+    <div class="columns"><label>Сумма, zł<input name="amount" inputmode="decimal" required></label><label id="entry-date">Дата<input name="date" type="date" min="1900-01-01" max="9998-12-31" required></label></div>
+    <p id="batch-note" class="muted" hidden></p><p id="entry-error" class="error" role="alert" hidden></p>
+    <footer class="actions"><button type="button" id="delete" class="danger" hidden>Удалить</button><button class="gold">Сохранить</button></footer>
+  </form>
+</dialog>
+<dialog id="sync-dialog" aria-labelledby="sync-title">
+  <header class="section-head"><h2 id="sync-title">Синхронизация</h2><button type="button" data-close aria-label="Закрыть">×</button></header>
+  <div id="sync-setup">
+    <p class="muted">Подключи существующий бюджет по его коду или создай новый.</p>
+    <form id="join"><label>Код синхронизации<input name="code" type="password" autocomplete="off" spellcheck="false" required></label><button class="gold">Подключить устройство</button></form>
+    <button id="create-code">Создать код</button>
+  </div>
+  <div id="sync-connected" hidden>
+    <label>Код синхронизации<input id="sync-code" type="password" readonly autocomplete="off"></label>
+    <div class="actions"><button id="show-code">Показать код</button><button id="copy-code">Копировать код</button><button id="refresh">Обновить записи</button><button id="disconnect">Отключить на этом устройстве</button></div>
+  </div>
+  <div class="actions transfers"><button id="export">Скачать резервную копию</button><button id="import">Восстановить JSON</button><input id="backup-file" type="file" accept=".json,application/json" hidden></div>
+  <div class="actions"><button id="import-bank">Импорт mBank CSV</button><input id="bank-file" type="file" accept=".csv,text/csv" hidden></div>
+  <p class="feedback" id="sync-feedback" role="status" hidden></p>
+</dialog>
+<p id="announcement" class="sr-only" role="status"></p>
+</body>
+</html>
