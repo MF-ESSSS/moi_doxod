@@ -5,8 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#080809">
   <title>Кошелёк Сопрано</title>
-  <link rel="stylesheet" href="style.css">
-  <script type="module" src="app.js"></script>
+  <link rel="icon" href="favicon.ico">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="manifest" href="site.webmanifest">
+  <link rel="stylesheet" href="style.css?v=pots">
+  <script type="module" src="app.js?v=pots"></script>
 </head>
 <body>
 <main>
@@ -47,15 +50,16 @@
     <p class="error" id="subscription-error" role="alert" hidden></p>
     <ul id="subscriptions" class="list"></ul>
   </section>
-  <section aria-labelledby="pots-title">
+  <section class="savings" aria-labelledby="pots-title">
     <h2 id="pots-title">Копилки</h2>
-    <p class="muted">Еженедельные отчисления вычитаются из остатка.</p>
+    <p class="muted">Взнос добавляется в расходы каждую неделю, пока не накопится нужная сумма.</p>
     <form class="inline-form" id="pot">
       <label>Название<input name="description" maxlength="18" required placeholder="На мечту"></label>
-      <label>Цель, zł<input name="target" inputmode="decimal" required placeholder="500"></label>
-      <label>В неделю, zł<input name="weekly" inputmode="decimal" required placeholder="20"></label>
+      <label>Цель, zł<input name="target" inputmode="decimal" required placeholder="500,00"></label>
+      <label>Взнос в неделю, zł<input name="weekly" inputmode="decimal" required placeholder="20,00"></label>
       <button class="gold" id="save-pot">Создать копилку</button><button type="button" id="cancel-pot" hidden>Отмена</button>
     </form>
+    <p class="muted" id="pot-edit-note" hidden></p>
     <p class="error" id="pot-error" role="alert" hidden></p>
     <div id="pots" class="pots"></div>
   </section>

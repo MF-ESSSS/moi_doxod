@@ -1,4 +1,4 @@
-import { amount, apply, budget, encodePot, merge, monday, money, savedInPot, shift, shortDate, today, validDate, validate, weekLabel } from './model.js';
+import { amount, apply, budget, encodePot, merge, monday, money, shift, shortDate, today, validDate, validate, weekLabel } from './model.js?v=pots';
 import { parseBank } from './bank.js';
 const $ = id => document.getElementById(id);
 const form = $('entry'), entryDialog = $('entry-dialog'), syncDialog = $('sync-dialog');
@@ -6,7 +6,7 @@ const localKey = 'soprano.local.v1', cloudKey = 'snezhny-byudzhet.sync.v1';
 const empty = { entries: [], subscriptions: [] };
 const codePattern = /^[a-f0-9]{48}$/;
 let local = empty, session = null, storageError = false, busy = false;
-let week = monday(today()), selected = new Map(), draft = null, editingPot = null;
+let week = monday(today()), selected = new Map(), draft = null, editingPot = null, potDraft = null;
 const data = () => session ?? local;
 function message(id, text = '') { $(id).textContent = text; $(id).hidden = !text; }
 function element(tag, text = '', className = '') {
@@ -118,6 +118,7 @@ function renderPlan(weeks) {
     for (const key of ['income', 'expense', 'balance']) {
       const cell = element('td', money(item[key]), item[key] < 0 ? 'negative' : key);
       if (key === 'expense' && item.subscriptions) cell.append(element('small', 'Подписки ' + money(item.subscriptions)));
+      if (key === 'expense' && item.deposits) cell.append(element('small', 'Копилки ' + money(item.deposits)));
       row.append(cell);
     }
     return row;
@@ -132,7 +133,8 @@ function renderRecords(items) {
     const line = element('li');
     const row = item.scheduled ? element('div', '', 'row') : button('', () => openEntry(item), 'list-button');
     const title = element('span', item.description);
-    title.append(element('small', shortDate(item.date) + (item.scheduled ? ' · Подписка' : '')));
+    const category = { subscription: ' · Подписка', pot: ' · Взнос в копилку' };
+    title.append(element('small', shortDate(item.date) + (category[item.scheduled] ?? '')));
     row.append(title, element('strong', (item.type === 'income' ? '+' : '−') + money(item.cents), item.type));
     line.append(row);
     return line;
@@ -148,14 +150,25 @@ function renderRules(rules, pots) {
     return row;
   }));
   $('pots').replaceChildren(...pots.map(pot => {
-    const card = element('article', '', 'pot-card'), progress = element('progress');
-    const saved = savedInPot(pot);
-    progress.max = pot.target;
-    progress.value = Math.min(saved, pot.target);
+    const card = element('article', '', 'pot-card');
+    const header = element('div', '', 'pot-header');
+    const percent = Math.min(100, Math.floor(pot.saved * 100 / pot.target));
+    header.append(element('h3', pot.name), element('span', percent + '%', 'pot-percent'));
+    const progress = element('progress', '', 'pot-progress');
+    progress.max = 100;
+    progress.value = percent;
     progress.setAttribute('aria-label', 'Накоплено в копилке «' + pot.name + '»');
+    const amounts = element('div', '', 'pot-amounts');
+    amounts.append(element('strong', money(pot.saved) + ' накоплено'), element('span', 'Цель ' + money(pot.target)));
+    const status = percent === 100 ? 'Цель достигнута' : money(pot.weekly) + ' в неделю';
     const actions = element('div', '', 'actions');
-    actions.append(button('Изменить', () => editPot(pot)), button('Удалить', () => { if (confirm('Удалить копилку?')) stopRule(pot.rule, 'pot-error'); }));
-    card.append(element('strong', pot.name), element('p', money(saved) + ' / ' + money(pot.target) + ' · ' + money(pot.weekly) + ' в неделю', 'muted'), progress, actions);
+    actions.append(button('Изменить', () => editPot(pot)), button('Закрыть', () => {
+      if (!busy && confirm('Закрыть копилку? Прошлые взносы сохранятся в расходах.')) {
+        const rule = encodePot({ id: pot.id, start: shift(monday(today()), 7), stopped: true });
+        void closePot(pot, rule);
+      }
+    }));
+    card.append(header, amounts, progress, element('p', status, 'pot-status'), actions);
     return card;
   }));
 }
@@ -243,26 +256,37 @@ $('subscription').onsubmit = async event => {
   if (await operation('subscription-error', () => change({ action: 'subscription_add', rule: { id: crypto.randomUUID(), description, cents, day, startsOn: today() } }))) $('subscription').reset();
 };
 function editPot(pot) {
+  if (busy) return;
   editingPot = pot;
+  potDraft = null;
   const f = $('pot').elements;
   $('pot').reset();
   if (pot) { f.description.value = pot.name; f.target.value = (pot.target / 100).toFixed(2); f.weekly.value = (pot.weekly / 100).toFixed(2); f.description.focus(); }
   $('save-pot').textContent = pot ? 'Сохранить копилку' : 'Создать копилку';
   $('cancel-pot').hidden = !pot;
+  message('pot-edit-note', pot ? 'Новые условия начнут действовать со следующей недели.' : '');
+}
+async function closePot(pot, rule) {
+  const closed = await operation('pot-error', () => change({ action: 'subscription_add', rule }));
+  if (closed && editingPot?.id === pot.id) editPot(null);
 }
 $('cancel-pot').onclick = () => editPot(null);
 $('pot').onsubmit = async event => {
   event.preventDefault();
+  if (busy) return;
   const f = $('pot').elements, name = f.description.value.trim(), target = amount(f.target.value), weekly = amount(f.weekly.value);
   if (!name || !target || !weekly) { message('pot-error', 'Проверь название и суммы.'); return; }
   if (await operation('pot-error', async () => {
-    const previous = editingPot;
-    const rule = encodePot({ id: previous?.id ?? crypto.randomUUID().slice(0, 18), created: previous?.created ?? weekOfToday(), name, target, weekly });
-    await change({ action: 'subscription_add', rule });
-    if (previous) await change({ action: 'subscription_stop', id: previous.rule.id, date: today() });
+    const currentWeek = monday(today());
+    const start = editingPot ? shift(currentWeek, 7) : currentWeek;
+    const fingerprint = JSON.stringify([editingPot?.id, start, name, target, weekly]);
+    if (potDraft?.fingerprint !== fingerprint) {
+      const id = editingPot?.id ?? crypto.randomUUID().replaceAll('-', '').slice(0, 18);
+      potDraft = { fingerprint, rule: encodePot({ id, start, name, target, weekly }) };
+    }
+    await change({ action: 'subscription_add', rule: potDraft.rule });
   })) editPot(null);
 };
-const weekOfToday = () => monday(today());
 $('add').onclick = () => openEntry();
 $('batch').onclick = () => openEntry(null, new Map(selected));
 $('today').onclick = () => navigate(today());

@@ -22,17 +22,31 @@ export function amount(input) {
 const positive = value => Number.isSafeInteger(value) && value > 0;
 const identified = value => value && typeof value.id === 'string' && value.id.length > 0 && typeof value.description === 'string' && positive(value.cents);
 export const isPot = rule => rule.description.startsWith('POT1|');
-export function decodePot(rule) {
+function decodePot(rule) {
+  if (rule.endsBefore) return null;
   try {
-    const [, id, target, weekly, created, encoded] = rule.description.split('|');
+    const parts = rule.description.split('|');
+    if (parts[1] === 'v2') {
+      const [, , id, start, revision, target, weekly, ...nameParts] = parts;
+      const name = nameParts.join('|');
+      if (!id || !validDate(start) || !/^[0-9a-z]+$/.test(revision)) return null;
+      if (target === '~' && !weekly && !name) return { id, start, revision, stopped: true, rule };
+      if (!/^~[0-9a-z]+$/.test(target) || !/^[0-9a-z]+$/.test(weekly)) return null;
+      const goal = parseInt(target.slice(1), 36), deposit = parseInt(weekly, 36);
+      if (name && positive(goal) && positive(deposit)) return { id, start, revision, target: goal, weekly: deposit, name, rule };
+      return null;
+    }
+    const [, id, target, weekly, created, encoded] = parts;
     const name = new TextDecoder('utf-8', { fatal: true }).decode(Uint8Array.from(atob(encoded), char => char.charCodeAt(0)));
-    if (id && name && positive(+target) && positive(+weekly) && validDate(created)) return { id, target: +target, weekly: +weekly, created, name, rule };
+    if (id && name && positive(+target) && positive(+weekly) && validDate(created)) return { id, target: +target, weekly: +weekly, start: monday(created), revision: '', name, rule };
   } catch { /* Preserve unknown legacy rules in the backup. */ }
   return null;
 }
-export function encodePot({ id, target, weekly, created, name }) {
-  const encoded = btoa(String.fromCharCode(...new TextEncoder().encode(name))).replace(/=+$/, '');
-  const description = ['POT1', id, target, weekly, created, encoded].join('|');
+export function encodePot({ id, target, weekly, start, name, stopped = false }) {
+  const revision = Date.now().toString(36);
+  // The marker makes older clients skip versions they cannot decode as a legacy pot.
+  const details = stopped ? ['~', '', ''] : ['~' + target.toString(36), weekly.toString(36), name];
+  const description = ['POT1', 'v2', id, start, revision, ...details].join('|');
   if (description.length > 100) throw new Error('Сократи название копилки.');
   return { id: crypto.randomUUID(), description, day: 31, cents: 1, startsOn: maxDate };
 }
@@ -73,11 +87,40 @@ function chargesBefore(rule, cutoff) {
   const first = month(rule.startsOn), last = month(end);
   return Math.max(0, last - first - Number(charge(first, rule.day) < rule.startsOn) + Number(charge(last, rule.day) < end));
 }
+function potSchedules(subscriptions) {
+  const schedules = new Map();
+  for (const rule of subscriptions.filter(isPot)) {
+    const version = decodePot(rule);
+    if (!version) continue;
+    if (!schedules.has(version.id)) schedules.set(version.id, []);
+    schedules.get(version.id).push(version);
+  }
+  for (const versions of schedules.values()) {
+    versions.sort((a, b) => a.start.localeCompare(b.start) || a.revision.localeCompare(b.revision) || a.rule.id.localeCompare(b.rule.id));
+  }
+  return [...schedules.values()];
+}
+function savedBefore(versions, cutoff) {
+  let saved = 0;
+  for (const [index, version] of versions.entries()) {
+    if (version.start >= cutoff) break;
+    if (version.stopped) continue;
+    const next = versions[index + 1]?.start;
+    const end = next && next < cutoff ? next : cutoff;
+    const weeks = Math.round((+date(end) - +date(version.start)) / (7 * dayMs));
+    saved += Math.min(weeks * version.weekly, Math.max(0, version.target - saved));
+  }
+  return saved;
+}
 export function budget(data, start) {
   const rules = data.subscriptions.filter(rule => !isPot(rule));
-  const pots = data.subscriptions.filter(rule => isPot(rule) && !rule.endsBefore).map(decodePot).filter(Boolean);
+  const schedules = potSchedules(data.subscriptions);
+  const nextWeek = shift(monday(today()), 7);
+  const pots = schedules.map(versions => ({ ...versions.at(-1), saved: savedBefore(versions, nextWeek) })).filter(pot => !pot.stopped);
   let carry = data.entries.filter(entry => entry.date < start).reduce((sum, entry) => sum + (entry.type === 'income' ? entry.cents : -entry.cents), 0);
   carry -= rules.reduce((sum, rule) => sum + rule.cents * chargesBefore(rule, start), 0);
+  let saved = schedules.map(versions => savedBefore(versions, start));
+  carry -= saved.reduce((sum, cents) => sum + cents, 0);
   const weeks = [];
   let balance = carry;
   for (let i = 0; i < 8; i++) {
@@ -90,17 +133,26 @@ export function budget(data, start) {
         const day = charge(index, rule.day);
         if (day < first || day > last || day < rule.startsOn || (rule.endsBefore && day >= rule.endsBefore)) continue;
         subscriptions += rule.cents;
-        items.push({ ...rule, date: day, type: 'expense', scheduled: true });
+        items.push({ ...rule, date: day, type: 'expense', scheduled: 'subscription' });
       }
     }
+    let deposits = 0;
+    const cutoff = shift(first, 7);
+    saved = schedules.map((versions, index) => {
+      const total = savedBefore(versions, cutoff);
+      const cents = total - saved[index];
+      if (cents > 0) {
+        const version = versions.findLast(item => item.start <= first);
+        items.push({ date: first, description: version.name, cents, type: 'expense', scheduled: 'pot' });
+        deposits += cents;
+      }
+      return total;
+    });
     items.sort((a, b) => b.date.localeCompare(a.date));
     const income = items.reduce((sum, item) => sum + (item.type === 'income' ? item.cents : 0), 0);
     const expense = items.reduce((sum, item) => sum + (item.type === 'expense' ? item.cents : 0), 0);
-    balance += income - expense - pots.filter(pot => pot.created <= first).reduce((sum, pot) => sum + pot.weekly, 0);
-    weeks.push({ first, items, income, expense, balance, subscriptions });
+    balance += income - expense;
+    weeks.push({ first, items, income, expense, balance, subscriptions, deposits });
   }
   return { carry, weeks, pots, rules };
-}
-export function savedInPot(pot) {
-  return pot.weekly * Math.max(0, Math.floor((+date(monday(today())) - +date(monday(pot.created))) / (7 * dayMs)) + 1);
 }

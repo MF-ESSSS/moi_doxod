@@ -22,7 +22,10 @@ const files = new Map([
   ['/', ['index.html', 'text/html; charset=utf-8']],
   ['/index.html', ['index.html', 'text/html; charset=utf-8']],
   ...['app', 'model', 'bank'].map(name => ['/' + name + '.js', [name + '.js', 'text/javascript; charset=utf-8']]),
-  ['/style.css', ['style.css', 'text/css; charset=utf-8']]
+  ['/style.css', ['style.css', 'text/css; charset=utf-8']],
+  ['/favicon.ico', ['favicon.ico', 'image/x-icon']],
+  ['/site.webmanifest', ['site.webmanifest', 'application/manifest+json']],
+  ...['apple-touch-icon', 'icon-192', 'icon-512'].map(name => ['/' + name + '.png', [name + '.png', 'image/png']])
 ]);
 function changeData(current, change) {
   switch (change?.action) {
