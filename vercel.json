@@ -1,11 +1,8 @@
 {
   "outputDirectory": "public",
-  "rewrites": [
-    {
-      "source": "/api/budget",
-      "destination": "https://snezhny-byudzhet-wyn055.vercel.app/api/budget"
-    }
-  ],
+  "functions": {
+    "api/budget.mjs": { "maxDuration": 30 }
+  },
   "headers": [
     {
       "source": "/api/budget",

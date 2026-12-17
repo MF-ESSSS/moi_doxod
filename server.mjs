@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import { apply, merge, validate, validDate } from './public/model.js';
+import { changeData } from './lib/change-budget.mjs';
 import { forward } from './lib/legacy.mjs';
 
 const port = Number(process.env.PORT ?? 4173);
@@ -27,22 +27,6 @@ const files = new Map([
   ['/site.webmanifest', ['site.webmanifest', 'application/manifest+json']],
   ...['apple-touch-icon', 'icon-192', 'icon-512'].map(name => ['/' + name + '.png', [name + '.png', 'image/png']])
 ]);
-function changeData(current, change) {
-  switch (change?.action) {
-    case 'create': return current ?? validate(change);
-    case 'join': return current && {
-      entries: merge(current.entries, validate(change).entries),
-      subscriptions: merge(current.subscriptions, validate(change).subscriptions)
-    };
-    case 'subscription_stop': if (!validDate(change.date) || typeof change.id !== 'string') throw new Error('invalid'); break;
-    case 'delete': if (typeof change.id !== 'string') throw new Error('invalid'); break;
-  }
-  if (!current) return null;
-  if (change?.action === 'import') validate({ entries: change.entries });
-  if (change?.action === 'save') validate({ entries: [change.entry] });
-  if (change?.action === 'subscription_add') validate({ entries: [], subscriptions: [change.rule] });
-  return validate(apply(current, change));
-}
 function send(res, status, data) {
   res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
   res.end(JSON.stringify(data));
