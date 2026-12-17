@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10172a">
+  <meta name="description" content="Новогодний трекер доходов и расходов по неделям">
+  <title>Снежный бюджет</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <a class="brand" href="./"><span class="brand-mark" aria-hidden="true">❄</span> Снежный бюджет</a>
+      <span class="storage"><span aria-hidden="true"></span> <span id="storage-status">Сохранение на устройстве</span></span>
+    </header>
+
+    <section class="hero" aria-labelledby="title">
+      <div class="landscape" aria-hidden="true">
+        <div class="moon"></div>
+        <div class="stars">✦ <i>✧</i> <b>✦</b> <em>·</em></div>
+        <div class="hill hill-back"></div><div class="hill hill-front"></div>
+        <div class="tree tree-back"></div><div class="tree tree-right"></div>
+        <div class="tree tree-main"></div>
+        <div class="tree-star">✦</div>
+        <div class="lights"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="snow"></div>
+      </div>
+      <div class="hero-content">
+        <p class="season" id="season"></p>
+        <h1 id="title">Снежный бюджет</h1>
+        <p class="hero-description">Доходы и расходы по неделям</p>
+        <button class="button gold" type="button" id="add-entry"><span class="plus" aria-hidden="true">＋</span> Добавить запись</button>
+      </div>
+    </section>
+
+    <section class="week-panel" aria-labelledby="week-title">
+      <div class="week-top">
+        <div>
+          <p class="eyebrow">НЕДЕЛЯ</p>
+          <h2 id="week-title"></h2>
+        </div>
+        <div class="week-actions">
+          <button type="button" class="button outline" id="current-week">Эта неделя</button>
+          <label class="date-picker">
+            <span class="calendar-icon" aria-hidden="true"></span>
+            <span>К дате</span>
+            <input id="jump-date" type="date" min="1900-01-01" max="9998-12-31" aria-label="Перейти к неделе по дате">
+          </label>
+        </div>
+      </div>
+      <div class="week-nav">
+        <button class="button outline nav-button" type="button" id="previous-week" aria-label="Предыдущая неделя"><span aria-hidden="true">−</span></button>
+        <div class="week-tabs" id="week-tabs" aria-label="Выбрать неделю"></div>
+        <button class="button outline nav-button" type="button" id="next-week" aria-label="Следующая неделя"><span aria-hidden="true">＋</span></button>
+      </div>
+    </section>
+
+    <section class="totals" aria-label="Итоги за неделю">
+      <article class="summary income">
+        <span class="metric-icon" aria-hidden="true">＋</span>
+        <div><h2>Доходы</h2><p id="income-total">0,00 zł</p></div>
+      </article>
+      <article class="summary expense">
+        <span class="metric-icon" aria-hidden="true">−</span>
+        <div><h2>Расходы</h2><p id="expense-total">0,00 zł</p></div>
+      </article>
+      <article class="summary balance">
+        <span class="metric-icon" aria-hidden="true">=</span>
+        <div><h2>Остаток недели</h2><p id="balance-total">0,00 zł</p></div>
+      </article>
+    </section>
+
+    <section class="records" aria-labelledby="records-title">
+      <header class="records-header">
+        <h2 id="records-title">Записи недели</h2>
+        <span id="entry-count" class="count"></span>
+      </header>
+      <ul class="entries" id="entries"></ul>
+      <div class="empty" id="empty">
+        <span class="empty-icon" aria-hidden="true">❄</span>
+        <p>Пока нет записей</p>
+        <span>Добавь доход или расход за эту неделю.</span>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="entry-dialog" aria-labelledby="dialog-title">
+    <form id="entry-form">
+      <header class="dialog-header">
+        <h2 id="dialog-title">Новая запись</h2>
+        <button type="button" class="button outline close-button" id="close-dialog" aria-label="Закрыть">×</button>
+      </header>
+      <fieldset class="type-picker">
+        <legend class="sr-only">Тип записи</legend>
+        <label><input type="radio" name="type" value="income" checked><span>＋ Доход</span></label>
+        <label><input type="radio" name="type" value="expense"><span>− Расход</span></label>
+      </fieldset>
+      <label class="field">Описание<input name="description" placeholder="Например, карманные деньги" required maxlength="100" autocomplete="off"></label>
+      <div class="field-grid">
+        <label class="field">Сумма, zł<input name="amount" inputmode="decimal" placeholder="0,00" required maxlength="12" autocomplete="off"></label>
+        <label class="field">Дата<input name="date" type="date" required min="1900-01-01" max="9998-12-31"></label>
+      </div>
+      <p class="form-error" id="form-error" role="alert" hidden></p>
+      <div class="dialog-actions">
+        <button class="button delete-button" type="button" id="delete-entry" hidden>Удалить</button>
+        <button class="button gold" type="submit">Сохранить</button>
+      </div>
+    </form>
+  </dialog>
+  <div id="announcement" class="sr-only" role="status"></div>
+</body>
+</html>
